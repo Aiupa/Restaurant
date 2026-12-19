@@ -1,0 +1,27 @@
+# Configuration de FrankenPHP (serveur Caddy intégré)
+# https://frankenphp.dev/docs/config
+{
+	skip_install_trust
+
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$CADDY_EXTRA_CONFIG}
+
+{$SERVER_NAME:localhost} {
+	log {
+		format {$CADDY_LOG_FORMAT:console}
+	}
+
+	root /app/public
+	encode zstd br gzip
+
+	{$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+	# Toutes les requêtes non statiques passent par public/index.php
+	php_server
+}

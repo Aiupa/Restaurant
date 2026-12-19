@@ -20,7 +20,7 @@ down: ## Arrête l'environnement
 logs: ## Suit les logs
 	$(DC) logs -f
 
-sh: ## Ouvre un shell dans le conteneur PHP
+sh: ## Ouvre un shell dans le conteneur FrankenPHP
 	$(PHP) sh
 
 composer: ## Lance Composer, ex. make composer c="require symfony/uid"

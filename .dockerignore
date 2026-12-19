@@ -1,4 +1,7 @@
 .git
+compose*.yaml
+Makefile
+README.md
 vendor
 var
 .env.local
