@@ -1,0 +1,4 @@
+framework:
+    cache:
+        # Unique application name, used to isolate cache keys
+        prefix_seed: restaurant_autour/app

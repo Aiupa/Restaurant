@@ -1,0 +1,9 @@
+Feature: Home page
+  In order to check that the application is up
+  As a visitor
+  I need to be able to display the home page
+
+  Scenario: The home page is displayed
+    When I visit the page "/"
+    Then the response status code should be 200
+    And the page should contain "Restaurants Around You"
