@@ -1,4 +1,4 @@
-# Configuration des services de l'application.
+# Application services configuration.
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
 
@@ -9,3 +9,13 @@ services:
 
     App\:
         resource: '../src/'
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        # Behat Context for Injection Dependency
+        App\Tests\Behat\Context\:
+            resource: '../tests/Behat/Context/'

@@ -20,6 +20,15 @@ services:
       database:
         condition: service_healthy
     tty: true
+    healthcheck:
+      # On first startup, composer install runs before the server starts:
+      # allow up to 5 minutes before marking the container as unhealthy.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      start_period: 5m
+      start_interval: 5s
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   database:
     image: postgres:18-alpine

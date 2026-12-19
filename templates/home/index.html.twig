@@ -2,12 +2,12 @@
 
 {% block body %}
     <main style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem;">
-        <h1>Restaurants autour de soi</h1>
-        <p>Le socle fonctionne.</p>
+        <h1>Restaurants Around You</h1>
+        <p>Project base is OK.</p>
         <ul>
-            <li>PHP {{ php_version }}</li>
-            <li>Symfony {{ symfony_version }}</li>
-            <li><a href="{{ path('app_health') }}">État de la base de données</a></li>
+            <li>PHP : <b>{{ php_version }}</b> </li>
+            <li>Symfony : <b>{{ symfony_version }}</b> </li>
+            <li><a href="{{ path('app_health') }}">Database state</a></li>
         </ul>
     </main>
 {% endblock %}

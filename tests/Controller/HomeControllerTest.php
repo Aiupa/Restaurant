@@ -12,6 +12,6 @@ final class HomeControllerTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Restaurants autour de soi');
+        self::assertSelectorTextContains('h1', 'Restaurants Around You');
     }
 }

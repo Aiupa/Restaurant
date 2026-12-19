@@ -20,7 +20,7 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * Point de contrôle utilisé pour vérifier que PHP et la base répondent.
+     * Health check endpoint used to verify that PHP and the database respond.
      */
     #[Route('/health', name: 'app_health', methods: ['GET'])]
     public function health(Connection $connection): JsonResponse
@@ -29,7 +29,7 @@ final class HomeController extends AbstractController
             $connection->executeQuery('SELECT 1');
             $database = 'ok';
         } catch (\Throwable) {
-            $database = 'erreur';
+            $database = 'error';
         }
 
         return $this->json(

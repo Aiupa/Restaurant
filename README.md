@@ -1,66 +1,105 @@
-# Restaurants autour de soi
+# Restaurants Around You
 
-Application Symfony pour trouver les restaurants autour d'une position donnée et organiser des restaurants d'équipe (calendrier d'événements avec inscriptions).
+A Symfony application to find restaurants around a given location and organize team lunches/dinners (an event calendar with sign-ups).
 
-Ce dépôt contient pour l'instant le **socle technique** : Symfony 8.2 sur PHP 8.6, servi par FrankenPHP (serveur Caddy intégré) sous Docker, avec PostgreSQL 18, avec une page d'accueil et un point de contrôle de la base.
+For now, this repository contains the **technical foundation**: Symfony 8.2 on PHP 8.6, served by FrankenPHP (built-in Caddy server) under Docker, with PostgreSQL 18, a home page and a database health check endpoint.
 
-## Prérequis
+## Requirements
 
-- Docker et Docker Compose v2 (`docker compose version`)
-- `make` (facultatif, les commandes équivalentes sont indiquées)
+- Docker and Docker Compose v2 (`docker compose version`)
+- `make` (optional, the equivalent commands are shown)
 
-## Démarrage
+## Getting started
 
 ```bash
-make build      # ou : docker compose build --pull
-make up         # ou : docker compose up -d --wait
+make build      # or: docker compose build --pull
+make up         # or: docker compose up -d --wait
 ```
 
-Au premier démarrage, le conteneur lance `composer install` (une à deux minutes). Ensuite :
+On first startup, the container runs `composer install` before starting the server (one to two minutes; the healthcheck allows up to five). Then:
 
-- Application : https://localhost (Caddy génère un certificat local : acceptez l'avertissement du navigateur, ou faites confiance à l'autorité locale, voir plus bas)
-- État PHP et base : https://localhost/health (renvoie `{"status":"ok","database":"ok"}`)
-- PostgreSQL : `localhost:5432`, base `app`, utilisateur `app`, mot de passe `app`
+- Application: https://localhost (Caddy generates a local certificate: accept the browser warning, or trust the local certificate authority, see below)
+- PHP and database status: https://localhost/health (returns `{"status":"ok","database":"ok"}`, or HTTP 503 with `"status":"degraded"` if the database is unreachable)
+- PostgreSQL: `localhost:5432`, database `app`, user `app`, password `app`
 
-Arrêt : `make down` (les données de la base sont conservées dans le volume `database_data`).
+Stop: `make down` (database data is kept in the `database_data` volume).
 
-## Commandes utiles
+## Make commands
 
-| Commande | Rôle |
+All commands run inside the `php` container through `docker compose exec`, so the environment must be running (`make up`). Run `make` on its own to list the documented targets.
+
+### Environment
+
+| Command | Purpose |
 |---|---|
-| `make sh` | Shell dans le conteneur PHP |
-| `make console c="debug:router"` | Console Symfony |
-| `make composer c="require symfony/uid"` | Composer |
-| `make db-test && make test` | Crée la base de test puis lance PHPUnit |
-| `make logs` | Logs de tous les services |
+| `make build` | Build the images (`docker compose build --pull`) |
+| `make up` | Start the environment in the background and wait until it is healthy |
+| `make down` | Stop the environment (the database volume is kept) |
+| `make logs` | Follow the logs of all services |
+| `make sh` | Open a shell in the FrankenPHP container |
 
-Pour créer une entité et sa migration : `make console c="make:entity"` puis `make console c="make:migration"` et `make console c="doctrine:migrations:migrate"`.
+### Symfony and Composer
 
-## Architecture Docker
+| Command | Purpose |
+|---|---|
+| `make console c="debug:router"` | Run a Symfony console command |
+| `make cc` | Clear the Symfony cache (dev and test) |
+| `make composer c="require symfony/uid"` | Run any Composer command |
+| `make install` | `composer install` |
+| `make update` | `composer update` |
 
-| Service | Image | Rôle |
+To create an entity and its migration: `make console c="make:entity"`, then `make console c="make:migration"` and `make console c="doctrine:migrations:migrate"`. Pending migrations are also applied automatically when the container starts.
+
+### Tests
+
+| Command | Purpose |
+|---|---|
+| `make db-test` | Create the test database (`app_test`) if it does not exist |
+| `make phpunit` | Run the PHPUnit tests (`tests/`) |
+| `make behat` | Run the Behat scenarios (`tests/Behat/features/`) |
+| `make test` | All of the above: `db-test`, then `phpunit`, then `behat` |
+
+### Code quality
+
+| Command | Purpose |
+|---|---|
+| `make phpcs` | Check the code style with PHP CS Fixer (Symfony rules), without changing anything |
+| `make phpcsfix` | Fix the code style |
+| `make phpstan` | Warm up the dev cache, then run PHPStan (level 6, with the Symfony, Doctrine and PHPUnit extensions) |
+| `make quality` | `phpcsfix`, then `phpstan` |
+| `make qa` | Full quality control: `quality`, then `test` |
+
+Note: `make quality` and `make qa` **rewrite files** to fix the code style. Use `make phpcs` if you only want to check.
+
+The tool configurations are in `.php-cs-fixer.dist.php`, `phpstan.dist.neon`, `phpunit.dist.xml` and `behat.dist.php`.
+
+## Docker architecture
+
+| Service | Image | Purpose |
 |---|---|---|
-| `php` | `dunglas/frankenphp:1-php8.6-alpine` (`Dockerfile` à la racine) | FrankenPHP 1.14 : PHP 8.6 et serveur web Caddy dans le même conteneur, HTTPS et HTTP/3 automatiques. Extensions apcu, intl, opcache, pdo_pgsql, zip, et Composer |
-| `database` | `postgres:18-alpine` | Base de données |
+| `php` | `dunglas/frankenphp:1-php8.6-alpine` (`Dockerfile` at the root) | FrankenPHP 1.14: PHP 8.6 and the Caddy web server in the same container, with automatic HTTPS and HTTP/3. Extensions: intl, mbstring, pdo_pgsql, zip, plus Composer (OPcache is built into PHP since 8.5; PECL extensions such as apcu would have to be installed with PIE) |
+| `database` | `postgres:18-alpine` | Database |
 
-La configuration Caddy est dans `docker/frankenphp/Caddyfile`, les réglages PHP dans `docker/frankenphp/conf.d/`.
+The Caddy configuration is in `docker/frankenphp/Caddyfile`, the PHP settings in `docker/frankenphp/conf.d/`.
 
-Les ports 80 et 443 se changent en ligne de commande, par exemple si un autre serveur les occupe : `SERVER_NAME=:80 HTTP_PORT=8080 make up` sert l'application en HTTP simple sur http://localhost:8080. `DB_PORT=5433` change le port de PostgreSQL.
+Ports 80 and 443 can be changed from the command line, for example if another server is already using them: `SERVER_NAME=:80 HTTP_PORT=8080 make up` serves the application over plain HTTP at http://localhost:8080. `DB_PORT=5433` changes the PostgreSQL port.
 
-Pour supprimer l'avertissement HTTPS, exportez l'autorité locale de Caddy puis importez-la dans votre système ou navigateur :
-`docker compose cp php:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt` Les surcharges locales vont dans `compose.override.yaml` (ignoré par Git).
+To get rid of the HTTPS warning, export Caddy's local certificate authority, then import it into your system or browser:
+`docker compose cp php:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt`
 
-## Choix supposés (à valider)
+Local overrides go in `compose.override.yaml` (ignored by Git).
 
-1. **PHP 8.6 et Symfony 8.2** : dernières versions stables au 19 décembre 2026 (PHP 8.6.1, Symfony 8.2.2). Symfony 8.2 n'est pas une version LTS : maintenue jusqu'en juillet 2027. Pour viser la stabilité longue, la prochaine LTS sera Symfony 8.4 (novembre 2027).
-2. **PostgreSQL 18** plutôt que MySQL/MariaDB : il permet d'ajouter PostGIS plus tard pour les recherches géographiques (« restaurants dans un rayon de X km »).
-3. **FrankenPHP en mode classique** en développement (chaque requête relit le code). Le mode « worker », plus rapide, est pris en charge nativement par Symfony depuis la 7.4 : il sera activé dans l'image de production.
-4. **Application web avec Twig** (pas d'API seule pour l'instant). On pourra ajouter API Platform si un front séparé ou une appli mobile arrive.
-5. **Environnement de développement uniquement**. Une image de production (code copié dans l'image, `APP_ENV=prod`, opcache sans revalidation, mode worker) viendra plus tard.
-6. **Identifiants de base simples** (`app`/`app`) car c'est un environnement local.
+## Assumed choices (to be confirmed)
 
-## Prochaines étapes envisagées
+1. **PHP 8.6 and Symfony 8.2**: latest stable versions as of December 19, 2026 (PHP 8.6.1, Symfony 8.2.2). Symfony 8.2 is not an LTS release: it is maintained until July 2027. For long-term stability, the next LTS will be Symfony 8.4 (November 2027).
+2. **PostgreSQL 18** rather than MySQL/MariaDB: it makes it possible to add PostGIS later for geographic searches ("restaurants within X km").
+3. **FrankenPHP in classic mode** for development (each request reloads the code). The faster "worker" mode is natively supported by Symfony since 7.4: it will be enabled in the production image.
+4. **Web application with Twig** (no API-only backend for now). API Platform can be added if a separate front end or a mobile app comes along.
+5. **Development environment only**. A production image (code copied into the image, `APP_ENV=prod`, opcache without revalidation, worker mode) will come later.
+6. **Simple database credentials** (`app`/`app`) since this is a local environment.
 
-- Source des restaurants : API externe (OpenStreetMap/Overpass, Google Places, Yelp…) ou base propre avec PostGIS.
-- Entités `Restaurant`, `Evenement`, `Inscription`, et l'authentification des membres de l'équipe.
-- Calendrier (FullCalendar ou équivalent) pour créer des événements et s'y inscrire.
+## Planned next steps
+
+- Restaurant data source: an external API (OpenStreetMap/Overpass, Google Places, Yelp…) or our own database with PostGIS.
+- `Restaurant`, `Event` and `Registration` entities, and authentication for team members.
+- A calendar (FullCalendar or similar) to create events and sign up for them.
