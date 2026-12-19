@@ -1,0 +1,4 @@
+framework:
+    cache:
+        # Nom unique de l'application, utilisé pour isoler les clés de cache
+        prefix_seed: restaurant_autour/app
